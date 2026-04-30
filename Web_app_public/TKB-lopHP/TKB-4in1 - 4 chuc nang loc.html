@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thời Khóa Biểu - CamauVKC</title>
+    
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-1PPEJ5GTS9"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-1PPEJ5GTS9');
+    </script>
+    
+    <!-- Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment-timezone/0.5.34/moment-timezone-with-data.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'navy': {
+                            50: '#f0f4ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+                            400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+                            800: '#3730a3', 900: '#312e81', 950: '#1e1b4b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        /* (CSS styles giữ nguyên không đổi) */
+        body { font-family: 'Inter', sans-serif; transition: background-color 0.3s, color 0.3s; }
+        .header-fixed { backdrop-filter: blur(10px); background: linear-gradient(135deg, #003399 0%, #0066cc 100%); border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+        .logo-circle { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; border: 3px solid #fbbf24; box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        .footer { background: linear-gradient(135deg, #003399 0%, #0066cc 100%); color: white; padding: 30px 0; margin-top: 50px; }
+        .content-card { background: linear-gradient(135deg, white, #f8fafc); border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); border: 1px solid #e2e8f0; }
+        .dark .content-card { background: linear-gradient(135deg, #1f2937, #374151); border-color: #4b5563; }
+        .schedule-table { border-collapse: collapse; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .schedule-table th { background: linear-gradient(135deg, #1e1b4b, #312e81); color: white; font-weight: 600; padding: 16px 12px; text-align: center; border: none; font-size: 0.9rem; }
+        .schedule-table td { border: 1px solid #e5e7eb; padding: 0; text-align: center; vertical-align: top; background: white; transition: background-color 0.2s; }
+        .dark .schedule-table td { border-color: #374151; background: #1f2937; }
+        .schedule-table .afternoon-divider td { border-top: 2px solid #818cf8; }
+        .dark .schedule-table .afternoon-divider td { border-top: 2px solid #fbbf24; }
+        .schedule-table .schedule-cell-content { background: linear-gradient(135deg, white, #f8fafc); border-left: 4px solid #3b82f6; }
+        .dark .schedule-table .schedule-cell-content { background: linear-gradient(135deg, #374151, #4b5563); border-left-color: #60a5fa; }
+        .schedule-table .afternoon-row .schedule-cell-content { background: linear-gradient(135deg, #fffbeb, #fef3c7); border-left-color: #f59e0b; }
+        .dark .schedule-table .afternoon-row .schedule-cell-content { background: linear-gradient(135deg, #3a2e1e, #44341a); border-left-color: #fbbf24; }
+        .schedule-table td.empty-cell { background-color: #fcfdff; }
+        .schedule-table .afternoon-row td.empty-cell { background-color: #fffbeb; }
+        .dark .schedule-table td.empty-cell { background-color: #1f2937; }
+        .dark .schedule-table .afternoon-row td.empty-cell { background-color: #3a2e1e; }
+        .schedule-table .session-cell { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; font-weight: 600; vertical-align: middle; font-size: 0.9rem; padding: 12px 8px; }
+        .session-time { display: block; font-size: 0.7rem; font-weight: 400; opacity: 0.9; margin-top: 4px; }
+        .schedule-item { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; padding: 8px; height: 100%; box-sizing: border-box; min-height: 60px; }
+        .schedule-item .info-line { display: block; margin-bottom: 2px; }
+        .radio-group { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        @media (min-width: 768px) { .radio-group { grid-template-columns: repeat(4, 1fr); } }
+        .radio-label { display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; padding: 10px 12px; border-radius: 8px; transition: all 0.3s; color: #64748b; font-weight: 500; font-size: 0.85rem; text-align: center; }
+        @media (min-width: 768px) { .radio-label { font-size: 0.9rem; padding: 12px 16px; } }
+        input[type="radio"]:checked + .radio-label { background: linear-gradient(135deg, #1e40af, #3b82f6); color: white; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3); }
+        input[type="radio"] { display: none; }
+        .custom-select { appearance: none; -webkit-appearance: none; background: linear-gradient(135deg, white, #f8fafc); border: 2px solid #e2e8f0; border-radius: 12px; padding: 12px 40px 12px 16px; font-weight: 500; transition: all 0.3s; background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e"); background-position: right 12px center; background-repeat: no-repeat; background-size: 16px; }
+        .custom-select:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); outline: none; }
+        .dark .custom-select { background: linear-gradient(135deg, #374151, #4b5563); border-color: #6b7280; color: white; }
+        .back-to-top { position: fixed; bottom: 30px; right: 30px; width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(135deg, #1e40af, #3b82f6); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 4px 20px rgba(59, 130, 246, 0.3); transition: all 0.3s; z-index: 1000; opacity: 0; visibility: hidden; }
+        .back-to-top.show { opacity: 1; visibility: visible; }
+        .back-to-top:hover { transform: translateY(-3px); box-shadow: 0 6px 25px rgba(59, 130, 246, 0.4); }
+        .dark-mode-toggle { width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); color: white; border: 1px solid rgba(255, 255, 255, 0.3); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: all 0.3s; }
+        .dark-mode-toggle:hover { background: rgba(255, 255, 255, 0.3); transform: scale(1.1); }
+        .dark .dark-mode-toggle { background: rgba(0, 0, 0, 0.2); border-color: rgba(251, 191, 36, 0.5); color: #fbbf24; }
+        @media (max-width: 768px) { .logo-circle { width: 50px; height: 50px; } .back-to-top { width: 45px; height: 45px; bottom: 20px; right: 20px; } .schedule-table th, .schedule-table td { padding-left: 4px; padding-right: 4px; font-size: 0.8rem; } .schedule-item { font-size: 0.75rem; padding: 6px; } }
+    </style>
+    
+    <script>
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark')
+        } else {
+            document.documentElement.classList.remove('dark')
+        }
+    </script>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-200 min-h-screen">
+
+    <!-- Header -->
+    <header class="header-fixed sticky top-0 left-0 right-0 z-50 shadow-lg">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <img src="https://camauvkc.edu.vn/img/Logo.jpg" alt="Logo trường" class="logo-circle">
+                    <div class="text-white">
+                        <h1 class="font-bold text-xs sm:text-sm md:text-lg leading-tight text-yellow-300">UBND TỈNH CÀ MAU</h1>
+                        <h1 class="font-bold text-sm sm:text-base md:text-xl leading-tight">TRƯỜNG CAO ĐẲNG NGHỀ VIỆT NAM - HÀN QUỐC CÀ MAU</h1>
+                    </div>
+                </div>
+                
+                <button id="dark-mode-toggle" class="dark-mode-toggle" title="Chuyển đổi chế độ sáng/tối">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-4 md:p-8">
+        <div class="text-center my-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-500 to-navy-600 rounded-full mb-4">
+                <i class="fas fa-calendar-week text-white text-2xl"></i>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-bold bg-gradient-to-r from-navy-600 to-blue-500 bg-clip-text text-transparent mb-2">
+                THỜI KHÓA BIỂU
+            </h1>
+            <p class="text-gray-600 dark:text-gray-400 text-lg">Tra cứu lịch đào tạo theo tín chỉ</p>
+        </div>
+
+        <div class="content-card p-6 md:p-8 mb-8">
+            <div class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-2">
+                        <label for="hocky-select" class="flex items-center gap-2 font-semibold text-gray-700 dark:text-gray-300">
+                            <i class="fas fa-book text-blue-500"></i>Học kỳ:
+                        </label>
+                        <select id="hocky-select" class="custom-select w-full"></select>
+                    </div>
+                    <div class="space-y-2">
+                        <label for="tuan-select" class="flex items-center gap-2 font-semibold text-gray-700 dark:text-gray-300">
+                            <i class="fas fa-calendar-alt text-blue-500"></i>Tuần:
+                        </label>
+                        <select id="tuan-select" class="custom-select w-full"></select>
+                    </div>
+                </div>
+                
+                <div class="space-y-3">
+                    <label class="flex items-center gap-2 font-semibold text-gray-700 dark:text-gray-300">
+                        <i class="fas fa-eye text-blue-500"></i>Xem theo:
+                    </label>
+                    <div class="radio-group">
+                        <div><input type="radio" id="view-by-lop" name="view-mode" value="lop" checked><label for="view-by-lop" class="radio-label"><i class="fas fa-users"></i><span>Lớp HP</span></label></div>
+                        <div><input type="radio" id="view-by-gv" name="view-mode" value="gv"><label for="view-by-gv" class="radio-label"><i class="fas fa-chalkboard-teacher"></i><span>Giảng viên</span></label></div>
+                        <div><input type="radio" id="view-by-hp" name="view-mode" value="hp"><label for="view-by-hp" class="radio-label"><i class="fas fa-book-open"></i><span>Học phần</span></label></div>
+                        <div><input type="radio" id="view-by-phong" name="view-mode" value="phong"><label for="view-by-phong" class="radio-label"><i class="fas fa-door-open"></i><span>Phòng học</span></label></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="schedule-container" class="space-y-8"></div>
+
+        <div id="loader" class="text-center py-16 hidden">
+             <div class="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-500 to-navy-600 rounded-full mb-4 animate-pulse">
+                 <i class="fas fa-spinner fa-spin text-white text-2xl"></i>
+             </div>
+             <p class="text-xl font-medium text-gray-600 dark:text-gray-400">Đang tải dữ liệu...</p>
+             <p class="text-sm text-gray-500 dark:text-gray-500 mt-2">Vui lòng chờ trong giây lát</p>
+        </div>
+        
+        <div id="no-data" class="text-center py-16 hidden">
+             <div class="inline-flex items-center justify-center w-16 h-16 bg-gray-100 dark:bg-gray-700 rounded-full mb-4">
+                 <i class="fas fa-calendar-times text-gray-400 text-2xl"></i>
+             </div>
+             <p class="text-xl font-medium text-gray-500 dark:text-gray-400">Không có dữ liệu thời khóa biểu</p>
+             <p class="text-sm text-gray-400 dark:text-gray-500 mt-2">Vui lòng chọn học kỳ và tuần khác</p>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
+                <div>
+                    <h4 class="font-bold mb-4 text-base">TRƯỜNG CĐ NGHỀ VIỆT NAM - HÀN QUỐC CÀ MAU</h4>
+					<h5 class="font-semibold mb-4 text-yellow-400">CA MAU VIETNAM - KOREA VOCATIONAL COLLEGE (CAMAUVKC)</h5>
+                     <div class="flex space-x-4 text-center" style="margin-top:20px;">
+                        <a href="https://camauvkc.edu.vn" alt="Website" target="_blank" class="w-8 h-8 flex items-center justify-center bg-white text-blue-600 rounded-full hover:bg-blue-100 transition duration-300"><i class="fas fa-globe"></i></a>
+						<a href="https://facebook.com/camauvkc" alt="Fanpage" target="_blank" class="w-8 h-8 flex items-center justify-center bg-white text-blue-600 rounded-full hover:bg-blue-100 transition duration-300"><i class="fab fa-facebook-f"></i></a>
+                        <a href="https://zalo.me/camauvkc" target="_blank" class="w-8 h-8 flex items-center justify-center bg-white text-blue-600 rounded-full hover:bg-blue-100 transition duration-300"><img src="https://camauvkc.edu.vn/img/Icon_Zalo.svg" alt="ZaloOA"></a>
+						<a href="https://youtube.com/@camauvkc" target="_blank" class="w-8 h-8 flex items-center justify-center bg-white text-blue-600 rounded-full hover:bg-blue-100 transition duration-300"><img src="https://camauvkc.edu.vn/img/Icon_Youtube.svg" alt="Youtube"></a>
+					</div>
+                </div>
+                <div>
+                    <h4 class="font-bold mb-4 text-base">LIÊN HỆ</h4>
+                    <p class="mb-2 flex items-start"><i class="fas fa-map-marker-alt mt-1 mr-2 w-4 text-center"></i><span>Số 08, đường Mậu Thân, phường An Xuyên, tỉnh Cà Mau</span></p>
+                    <p class="mb-2 flex items-center"><i class="fas fa-phone mr-2 w-4 text-center"></i><span>02903.832.835</span></p>
+                    <p class="mb-2 flex items-center"><i class="fas fa-envelope mr-2 w-4 text-center"></i><a href="mailto:camauvkc@camauvkc.edu.vn" class="hover:underline">camauvkc@camauvkc.edu.vn</a></p>
+                    <p class="mb-2 flex items-center text-yellow-300"><i class="fas fa-headset mr-2 w-4 text-center"></i><span>02903.592.101 (ĐT) - 02903.592.102 (SV)</span></p>
+                </div>
+                <div>
+                    <div class="rounded-lg shadow-md overflow-hidden h-40">
+                        <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1969.2305755919815!2d105.15840791790602!3d9.202981887153484!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31a149d5005493c7%3A0x55fe687b8b8dceb9!2zVHLGsOG7nW5nIENhbyDEkeG6s25nIG5naOG7gSBWaeG7h3QgTmFtIC0gSMOgbiBRdeG7kWMgQ8OgIE1hdQ!5e0!3m2!1svi!2s!4v1748395297134!5m2!1svi!2s" width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-white/20 mt-8 pt-6 text-center">
+                <p class="text-sm text-yellow-300">© 2025 - H.M.Hiếu - CamauVKC</p>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Back to Top Button -->
+    <button id="back-to-top" class="back-to-top" title="Về đầu trang"><i class="fas fa-chevron-up"></i></button>
+
+    <script>
+        /*
+        * D:\QLDT-app\server\TKB-4in1.html
+        * Cập nhật: 30/08/2025
+        * Tóm tắt những nội dung cập nhật (bổ sung):
+        * - Cập nhật hàm fetchHocKy:
+        * + Xử lý response object mới từ API để nhận danh sách học kỳ và học kỳ mặc định.
+        * + Xóa bỏ logic cũ để xác định học kỳ mặc định ở client.
+        * + Gán giá trị mặc định cho control "Học kỳ" từ dữ liệu backend trả về.
+        */
+        const API_BASE_URL = '/qldt/api/public';
+
+        const hockySelect = document.getElementById('hocky-select');
+        const tuanSelect = document.getElementById('tuan-select');
+        const scheduleContainer = document.getElementById('schedule-container');
+        const loader = document.getElementById('loader');
+        const noDataMessage = document.getElementById('no-data');
+        const viewModeRadios = document.querySelectorAll('input[name="view-mode"]');
+        const backToTopBtn = document.getElementById('back-to-top');
+        const darkModeToggle = document.getElementById('dark-mode-toggle');
+
+        let currentViewMode = 'lop';
+
+        const showLoader = (show) => loader.classList.toggle('hidden', !show);
+        const showNoDataMessage = (show) => noDataMessage.classList.toggle('hidden', !show);
+        
+        // CẬP NHẬT: Xóa hàm getDefaultHocKy() không còn sử dụng
+        // const getDefaultHocKy = () => { ... };
+
+        async function fetchHocKy() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/hocky`);
+                if (!response.ok) throw new Error('Network error');
+                
+                // CẬP NHẬT: Xử lý response object mới
+                const { semesters, defaultSemester } = await response.json();
+                
+                hockySelect.innerHTML = semesters.map(hk => `<option value="${hk.MaHK}">${hk.Hocky}</option>`).join('');
+                
+                // CẬP NHẬT: Gán giá trị mặc định từ backend
+                if (defaultSemester) {
+                    hockySelect.value = defaultSemester;
+                }
+                
+                await fetchTuan();
+            } catch (error) {
+                console.error('Error fetching semesters:', error);
+                scheduleContainer.innerHTML = `<div class="content-card p-8 text-center"><div class="inline-flex items-center justify-center w-16 h-16 bg-red-100 dark:bg-red-900 rounded-full mb-4"><i class="fas fa-exclamation-triangle text-red-500 text-2xl"></i></div><p class="text-red-500 text-lg font-medium">Không thể kết nối đến máy chủ</p><p class="text-gray-500 mt-2">Vui lòng kiểm tra lại kết nối mạng và thử lại.</p></div>`;
+            }
+        }
+
+        async function fetchTuan() {
+            const selectedHocKy = hockySelect.value;
+            if (!selectedHocKy) return;
+            try {
+                const response = await fetch(`${API_BASE_URL}/tuan?mahk=${selectedHocKy}`);
+                if (!response.ok) throw new Error('Network error');
+                const tuanList = await response.json();
+                if (tuanList.length === 0) {
+                   tuanSelect.innerHTML = `<option value="">Không có dữ liệu</option>`;
+                   scheduleContainer.innerHTML = '';
+                   showNoDataMessage(true);
+                   return;
+                }
+                tuanSelect.innerHTML = tuanList.map(t => `<option value="${t.value}">${t.label}</option>`).join('');
+                const now = moment().tz('Asia/Ho_Chi_Minh');
+                const defaultTuan = tuanList.find(t => {
+                    const [start, end] = t.value.split('_');
+                    return now.isBetween(moment(start), moment(end), 'day', '[]');
+                });
+                if (defaultTuan) tuanSelect.value = defaultTuan.value;
+                await fetchSchedule();
+            } catch (error) {
+                console.error('Error fetching weeks:', error);
+            }
+        }
+        
+        async function fetchSchedule() {
+            const selectedTuan = tuanSelect.value;
+            if (!selectedTuan) {
+                scheduleContainer.innerHTML = '';
+                showNoDataMessage(true);
+                return;
+            }
+            const [startDate, endDate] = selectedTuan.split('_');
+            showLoader(true);
+            scheduleContainer.innerHTML = '';
+            showNoDataMessage(false);
+            try {
+                const response = await fetch(`${API_BASE_URL}/tkb?startDate=${startDate}&endDate=${endDate}&groupBy=${currentViewMode}`);
+                if (!response.ok) throw new Error('Network error');
+                const data = await response.json();
+                if (data.length === 0) {
+                    showNoDataMessage(true);
+                } else {
+                    renderSchedule(data, startDate);
+                }
+            } catch (error) {
+                console.error('Error fetching schedule:', error);
+                scheduleContainer.innerHTML = `<div class="content-card p-8 text-center"><div class="inline-flex items-center justify-center w-16 h-16 bg-red-100 dark:bg-red-900 rounded-full mb-4"><i class="fas fa-wifi-slash text-red-500 text-2xl"></i></div><p class="text-red-500 text-lg font-medium">Lỗi tải dữ liệu</p><p class="text-gray-500 mt-2">Vui lòng thử lại.</p></div>`;
+            } finally {
+                showLoader(false);
+            }
+        }
+        
+        function renderSchedule(data, weekStartDate) {
+            scheduleContainer.innerHTML = '';
+            let groupTitlePrefix, groupIcon;
+            switch(currentViewMode) {
+                case 'gv':    groupTitlePrefix = 'Giảng viên'; groupIcon = 'fas fa-chalkboard-teacher'; break;
+                case 'hp':    groupTitlePrefix = 'Học phần';   groupIcon = 'fas fa-book-open'; break;
+                case 'phong': groupTitlePrefix = 'Phòng học';  groupIcon = 'fas fa-door-open'; break;
+                default:      groupTitlePrefix = 'Lớp HP';     groupIcon = 'fas fa-users'; break;
+            }
+            data.forEach(donvi => {
+                const donviSection = document.createElement('div');
+                donviSection.className = 'content-card p-4 sm:p-6 md:p-8';
+                let donviHtml = `
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-12 h-12 bg-gradient-to-br from-navy-500 to-blue-600 rounded-lg flex items-center justify-center shrink-0">
+                            <i class="fas fa-university text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-sm text-gray-500 dark:text-gray-400">Đơn vị</h2>
+                            <p class="text-xl font-semibold text-gray-800 dark:text-gray-200">${donvi.donvi}</p>
+                        </div>
+                    </div>`;
+                
+                donvi.subGroups.forEach(group => {
+                    const tableHtml = createScheduleTable(group, weekStartDate);
+                    donviHtml += `
+                        <div class="mb-8 last:mb-0">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-navy-600 rounded-lg flex items-center justify-center shrink-0">
+                                    <i class="${groupIcon} text-white text-base"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-xs text-blue-600 dark:text-blue-400">${groupTitlePrefix}</h3>
+                                    <p class="text-lg font-semibold text-gray-700 dark:text-gray-300">${group.name}</p>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto rounded-lg">${tableHtml}</div>
+                        </div>`;
+                });
+                donviSection.innerHTML = donviHtml;
+                scheduleContainer.appendChild(donviSection);
+            });
+        }
+
+        function createScheduleTable(group, weekStartDate) {
+            const grid = Array(12).fill(null).map(() => Array(7).fill(null));
+            group.schedule.forEach(item => {
+                const dayIndex = moment(item.Ngay).isoWeekday() - 1;
+                const tietIndex = item.Tiet - 1;
+                if (tietIndex >= 0 && tietIndex < 12 && dayIndex >= 0 && dayIndex < 7) {
+                    let cumulativeHtml = '';
+                    if (item.Tongsotiet && item.Tongsotiet > 0) {
+                        const isOver = item.SoTietTichLuy >= item.Tongsotiet;
+                        const bgColorClass = isOver ? 'bg-yellow-200 dark:bg-yellow-800/50' : '';
+                        const textColorClass = isOver ? '':'text-amber-600 dark:text-amber-400';
+                        cumulativeHtml = `
+                            <div class="mt-2 flex items-center justify-start gap-1 p-1 rounded ${bgColorClass} ${textColorClass} text-xs font-normal">
+                                <i class="fas fa-calculator text-xs"></i>
+                                <span>${item.SoTietTichLuy}/${item.Tongsotiet}</span>
+                            </div>`;
+                    }
+                    let contextualInfo = '';
+                    switch(currentViewMode) {
+                        case 'lop':   contextualInfo = `<span class="info-line text-blue-600 dark:text-blue-400 font-medium"><i class="fas fa-user-tie fa-fw mr-1.5"></i>${item.HoTenGV}</span><span class="info-line text-red-600 dark:text-red-400 font-medium"><i class="fas fa-map-marker-alt fa-fw mr-1.5"></i>${item.Tenphong}</span>`; break;
+                        case 'gv':    contextualInfo = `<span class="info-line text-emerald-600 dark:text-emerald-400 font-medium"><i class="fas fa-users fa-fw mr-1.5"></i>${item.Tenlop}</span><span class="info-line text-red-600 dark:text-red-400 font-medium"><i class="fas fa-map-marker-alt fa-fw mr-1.5"></i>${item.Tenphong}</span>`; break;
+                        case 'hp':    contextualInfo = `<span class="info-line text-emerald-600 dark:text-emerald-400 font-medium"><i class="fas fa-users fa-fw mr-1.5"></i>${item.Tenlop}</span><span class="info-line text-blue-600 dark:text-blue-400 font-medium"><i class="fas fa-user-tie fa-fw mr-1.5"></i>${item.HoTenGV}</span><span class="info-line text-red-600 dark:text-red-400 font-medium"><i class="fas fa-map-marker-alt fa-fw mr-1.5"></i>${item.Tenphong}</span>`; break;
+                        case 'phong': contextualInfo = `<span class="info-line text-blue-600 dark:text-blue-400 font-medium"><i class="fas fa-user-tie fa-fw mr-1.5"></i>${item.HoTenGV}</span><span class="info-line text-emerald-600 dark:text-emerald-400 font-medium"><i class="fas fa-users fa-fw mr-1.5"></i>${item.Tenlop}</span>`; break;
+                    }
+                    const tenHpDisplay = (currentViewMode !== 'hp') ? `<strong class="info-line font-semibold text-gray-900 dark:text-white">${item.TenHP}</strong>` : '';
+                    const formattedItem = `
+                        <div class="schedule-item text-left">
+                            <div class="flex items-start justify-between">
+                                ${tenHpDisplay}
+                                <span class="text-xs text-gray-500 dark:text-gray-400 ml-2 shrink-0">(${item.Sotiet} giờ)</span>
+                            </div>
+                            ${item.Ghichu ? `<span class="info-line text-xs text-amber-600 dark:text-amber-400"><i class="fas fa-info-circle fa-fw mr-1.5"></i>${item.Ghichu}</span>` : ''}
+                            <div class="mt-1 space-y-1">${contextualInfo}</div>
+                            ${cumulativeHtml}
+                        </div>`;
+                    grid[tietIndex][dayIndex] = { html: formattedItem, rowspan: item.Sotiet };
+                    for (let i = 1; i < item.Sotiet; i++) { if (tietIndex + i < 12) grid[tietIndex + i][dayIndex] = 'occupied'; }
+                }
+            });
+            let headerHtml = `<thead><tr><th class="w-16">Buổi</th><th class="w-12">Giờ</th>`;
+            const daysOfWeek = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
+            for (let i = 0; i < 7; i++) {
+                const date = moment(weekStartDate).add(i, 'days');
+                headerHtml += `<th><div class="flex flex-col items-center"><span class="font-semibold">${daysOfWeek[i]}</span><span class="text-sm font-normal text-yellow-300">${date.format('DD/MM')}</span></div></th>`;
+            }
+            headerHtml += `</tr></thead>`;
+            let bodyHtml = '<tbody>';
+            for(let i = 0; i < 12; i++) {
+                const isAfternoon = i >= 6;
+                const rowClass = isAfternoon ? 'afternoon-row' : '';
+                const dividerClass = i === 6 ? 'afternoon-divider' : '';
+                bodyHtml += `<tr class="${rowClass} ${dividerClass}">`;
+                
+                if (i === 0) bodyHtml += `<td rowspan="6" class="session-cell"><i class="fas fa-sun mr-2"></i>Sáng<span class="session-time"><i class="fas fa-clock mr-1"></i>07h00</span></td>`;
+                if (i === 6) bodyHtml += `<td rowspan="6" class="session-cell"><i class="fas fa-cloud-sun mr-2"></i>Chiều<span class="session-time"><i class="fas fa-clock mr-1"></i>13h00</span></td>`;
+                
+                const hourNumber = isAfternoon ? (i - 6 + 1) : (i + 1);
+                bodyHtml += `<td class="font-normal text-gray-600 dark:text-gray-400 p-2">${hourNumber}</td>`;
+                
+                for(let j=0; j<7; j++){
+                    const cell = grid[i][j];
+                    if(cell && cell !== 'occupied') bodyHtml += `<td rowspan=${cell.rowspan} class="p-1 schedule-cell-content">${cell.html}</td>`;
+                    else if (!cell) bodyHtml += `<td class="empty-cell"></td>`;
+                }
+                bodyHtml += '</tr>';
+            }
+            bodyHtml += '</tbody>';
+            return `<table class="w-full min-w-[800px] schedule-table">${headerHtml}${bodyHtml}</table>`;
+        }
+
+        function setupUIListeners() {
+            window.addEventListener('scroll', () => {
+                backToTopBtn.classList.toggle('show', window.pageYOffset > 300);
+            });
+            backToTopBtn.addEventListener('click', () => {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            const darkModeIcon = darkModeToggle.querySelector('i');
+            function updateDarkModeButton() {
+                const isDark = document.documentElement.classList.contains('dark');
+                darkModeIcon.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+                darkModeToggle.title = isDark ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối';
+            }
+            darkModeToggle.addEventListener('click', () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                localStorage.theme = isDark ? 'dark' : 'light';
+                updateDarkModeButton();
+            });
+            updateDarkModeButton();
+        }
+        
+        hockySelect.addEventListener('change', fetchTuan);
+        tuanSelect.addEventListener('change', fetchSchedule);
+        viewModeRadios.forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                currentViewMode = e.target.value;
+                fetchSchedule();
+            });
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            showLoader(true);
+            setupUIListeners();
+            fetchHocKy();
+        });
+    </script>
+</body>
+</html>

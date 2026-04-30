@@ -1,0 +1,538 @@
+<!--
+* Thời gian tạo: 05/04/2026
+* Trang đăng ký xét tuyển trực tuyến
+* - Form 3 bước: Chọn đợt XT → Thông tin & Hồ sơ → Xác nhận & Gửi
+* - Tích hợp Google Drive upload, PDF generation, Email notification
+-->
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng ký xét tuyển trực tuyến - CamauVKC</title>
+    <meta name="description" content="Đăng ký xét tuyển trực tuyến Trường CĐ Nghề Việt Nam - Hàn Quốc Cà Mau">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.30.1/moment.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        .dark body {
+            background-color: #0f172a;
+        }
+
+        .premium-header {
+            background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .logo-circle {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        .dark .glass-card {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .step-indicator {
+            transition: all 0.3s;
+        }
+
+        .step-indicator.active {
+            background: linear-gradient(135deg, #2563eb, #0ea5e9);
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .step-indicator.completed {
+            background: #22c55e;
+            color: white;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            outline: none;
+            transition: all 0.2s;
+            font-size: 14px;
+            background: #f8fafc;
+        }
+
+        .form-input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+            background: white;
+        }
+
+        .dark .form-input {
+            background: #1e293b;
+            border-color: #334155;
+            color: white;
+        }
+
+        .form-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+            background-position: right 10px center;
+            background-repeat: no-repeat;
+            background-size: 20px;
+            padding-right: 36px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2563eb, #0ea5e9);
+            color: white;
+            padding: 12px 32px;
+            border-radius: 14px;
+            font-weight: 700;
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+            transition: all 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #f1f5f9;
+            color: #475569;
+            padding: 12px 32px;
+            border-radius: 14px;
+            font-weight: 600;
+            border: 2px solid #e2e8f0;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background: #e2e8f0;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #16a34a, #22c55e);
+            color: white;
+            padding: 14px 40px;
+            border-radius: 14px;
+            font-weight: 700;
+            font-size: 16px;
+            box-shadow: 0 4px 14px rgba(22, 163, 74, 0.3);
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-success:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .file-upload-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            background: #eff6ff;
+            border: 1px dashed #3b82f6;
+            border-radius: 8px;
+            color: #2563eb;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .file-upload-btn:hover {
+            background: #dbeafe;
+        }
+
+        .file-uploaded {
+            border-color: #22c55e;
+            background: #f0fdf4;
+            color: #16a34a;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .review-table th {
+            background: #f1f5f9;
+            padding: 8px 12px;
+            text-align: left;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .review-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 14px;
+        }
+
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid #e2e8f0;
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+    <script>
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark')
+        }
+    </script>
+</head>
+
+<body class="bg-gray-50 dark:bg-gray-950 text-gray-800 dark:text-gray-200 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="premium-header sticky top-0 left-0 right-0 z-50">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <img src="https://camauvkc.edu.vn/img/Logo.jpg" alt="Logo" class="logo-circle bg-white">
+                    <div class="text-white">
+                        <h1 class="uppercase font-bold text-xs tracking-wider opacity-90">UBND Tỉnh Cà Mau</h1>
+                        <h2 class="uppercase font-extrabold text-sm md:text-lg leading-tight">Trường CĐ Nghề Việt Nam -
+                            Hàn Quốc Cà Mau</h2>
+                    </div>
+                </div>
+                <button id="dark-mode-toggle"
+                    class="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-all"><i
+                        class="fas fa-moon"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main -->
+    <main class="container mx-auto px-4 py-8 flex-grow max-w-4xl">
+        <!-- Title -->
+        <div class="text-center mb-8 fade-in">
+            <div
+                class="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-500 to-sky-400 rounded-2xl shadow-lg shadow-blue-500/30 mb-4">
+                <i class="fas fa-file-signature text-white text-3xl"></i>
+            </div>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">ĐĂNG KÝ XÉT
+                TUYỂN TRỰC TUYẾN</h1>
+            <p class="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-sky-500 text-lg font-medium mt-1"
+                id="subtitle">NĂM XÉT TUYỂN: <span id="currentYear"></span></p>
+        </div>
+
+        <!-- Step Indicators -->
+        <div class="flex items-center justify-center gap-2 mb-8">
+            <div class="step-indicator active w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shadow"
+                id="stepInd1">1</div>
+            <div class="w-12 h-0.5 bg-gray-300 dark:bg-gray-600"></div>
+            <div class="step-indicator bg-gray-200 dark:bg-gray-700 text-gray-500 w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm"
+                id="stepInd2">2</div>
+            <div class="w-12 h-0.5 bg-gray-300 dark:bg-gray-600"></div>
+            <div class="step-indicator bg-gray-200 dark:bg-gray-700 text-gray-500 w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm"
+                id="stepInd3">3</div>
+        </div>
+
+        <!-- Loading -->
+        <div id="loadingSection" class="flex flex-col items-center justify-center py-16">
+            <div class="spinner mb-4"></div>
+            <p class="text-blue-600 font-medium">Đang tải dữ liệu...</p>
+        </div>
+
+        <!-- STEP 1 -->
+        <div id="step1" class="glass-card p-6 md:p-8 fade-in hidden">
+            <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-6 flex items-center gap-2"><i
+                    class="fas fa-graduation-cap text-blue-500"></i> Phần 1 — Trình độ và Nguyện vọng xét tuyển
+            </h3>
+            <div class="space-y-5">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Lựa chọn Trình độ -
+                        Địa điểm đào tạo <span class="text-red-500">*</span></label>
+                    <select id="cboPeriod" class="form-input form-select" onchange="onPeriodChange()">
+                        <option value="">-- Chọn trình độ - Địa điểm học--</option>
+                    </select>
+                </div>
+                <div id="periodInfoBox"
+                    class="hidden bg-blue-50 dark:bg-blue-900/20 p-4 rounded-xl border border-blue-100 dark:border-blue-800 space-y-1 text-sm fade-in">
+                    <p><i class="fas fa-hashtag text-blue-500 w-5"></i> Đợt xét tuyển: <strong id="infoDotXT"></strong>
+                    </p>
+                    <p><i class="fas fa-calendar text-blue-500 w-5"></i> Hạn nộp hồ sơ: <strong id="infoNgayKT"
+                            class="text-red-600"></strong></p>
+                    <p><i class="fas fa-calendar-check text-blue-500 w-5"></i> Ngày xét tuyển: <strong
+                            id="infoNgayXT"></strong></p>
+                </div>
+                <!-- Nguyện vọng -->
+                <div id="aspirationSection" class="hidden fade-in">
+                    <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Nguyện vọng xét
+                        tuyển (được chọn tối đa 3 NV)<span class="text-red-500">*</span></label>
+                    <div id="aspirationList" class="space-y-3"></div>
+                    <button type="button" id="btnAddNV" onclick="addAspiration()"
+                        class="mt-3 text-sm text-blue-600 hover:text-blue-800 font-medium hidden"><i
+                            class="fas fa-plus-circle mr-1"></i> Thêm nguyện vọng</button>
+                </div>
+            </div>
+            <div class="flex justify-end mt-8">
+                <button id="btnNext1" class="btn-primary" disabled onclick="goToStep(2)">Tiếp theo <i
+                        class="fas fa-arrow-right ml-2"></i></button>
+            </div>
+        </div>
+
+        <!-- STEP 2 -->
+        <div id="step2" class="hidden">
+            <div class="glass-card p-6 md:p-8 mb-6 fade-in">
+                <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-6 flex items-center gap-2"><i
+                        class="fas fa-user text-blue-500"></i> Phần 2 — Thông tin thí sinh</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                    <div><label class="block text-sm font-semibold mb-1">Họ lót <span
+                                class="text-red-500">*</span></label><input id="fHolot" class="form-input"
+                            placeholder="Nhập họ lót"></div>
+                    <div><label class="block text-sm font-semibold mb-1">Tên <span
+                                class="text-red-500">*</span></label><input id="fTen" class="form-input"
+                            placeholder="Nhập tên"></div>
+                    <div><label class="block text-sm font-semibold mb-1">Giới tính</label>
+                        <div class="flex gap-6 pt-2"><label class="flex items-center gap-2 cursor-pointer"><input
+                                    type="radio" name="gioitinh" value="false" checked class="h-4 w-4">
+                                Nam</label><label class="flex items-center gap-2 cursor-pointer"><input type="radio"
+                                    name="gioitinh" value="true" class="h-4 w-4"> Nữ</label></div>
+                    </div>
+                    <div><label class="block text-sm font-semibold mb-1">Ngày sinh <span
+                                class="text-red-500">*</span></label><input id="fNgaysinh" type="date"
+                            class="form-input"></div>
+                    <div><label class="block text-sm font-semibold mb-1">Nơi sinh</label><select id="fNoisinh"
+                            class="form-input form-select"></select></div>
+                    <div><label class="block text-sm font-semibold mb-1">Dân tộc</label><select id="fDantoc"
+                            class="form-input form-select"></select></div>
+                    <div><label class="block text-sm font-semibold mb-1">Tôn giáo</label><select id="fTongiao"
+                            class="form-input form-select"></select></div>
+                    <div><label class="block text-sm font-semibold mb-1">ĐT Chính sách</label><select id="fDTCS"
+                            class="form-input form-select"></select></div>
+                    <div><label class="block text-sm font-semibold mb-1">Số Căn cước (CCCD) <span
+                                class="text-red-500">*</span></label><input id="fCCCD" class="form-input"
+                            placeholder="Nhập chính xác số CCCD" maxlength="12"
+                            oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+                        <p id="cccdWarning" class="text-red-500 text-xs mt-1 hidden">Số CCCD đã tồn tại trong đợt xét
+                            tuyển này!</p>
+                    </div>
+                    <div><label class="block text-sm font-semibold mb-1">Ngày cấp CCCD</label><input id="fNgaycapCMND"
+                            type="date" class="form-input"></div>
+                    <div><label class="block text-sm font-semibold mb-1">Nơi cấp</label><select id="fNoicap"
+                            class="form-input form-select">
+                            <option value="">-- Chọn nơi cấp --</option>
+                        </select></div>
+                    <div><label class="block text-sm font-semibold mb-1">Điện thoại <span
+                                class="text-red-500">*</span></label><input id="fDienthoai" class="form-input"
+                            placeholder="Số điện thoại" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></div>
+                    <div><label class="block text-sm font-semibold mb-1">Email <span
+                                class="text-red-500">*</span></label><input id="fEmail" type="email" class="form-input"
+                            placeholder="Email theo dạng: email@example.com">
+                        <p id="emailWarning" class="text-red-500 text-xs mt-1 hidden">Email không đúng định dạng!</p>
+                    </div>
+                    <div class="md:col-span-2"><label class="block text-sm font-semibold mb-1">Địa chỉ liên lạc <span
+                                class="text-red-500">*</span></label><input id="fDiachi" class="form-input"
+                            placeholder="Địa chỉ liên lạc chi tiết (theo chính quyền 2 cấp)"></div>
+                    <div class="md:col-span-2"><label class="block text-sm font-semibold mb-1">Hộ khẩu thường
+                            trú</label><input id="fHokhau" class="form-input"
+                            placeholder="Hộ khẩu hoặc Nơi cư trú (theo chính quyền 2 cấp)"></div>
+                    <div><label class="block text-sm font-semibold mb-1">Trình độ văn hóa <span
+                                class="text-red-500">*</span></label><select id="fTrinhdoVH"
+                            class="form-input form-select">
+                            <option value="">-- Chọn --</option>
+                        </select></div>
+                    <div><label class="block text-sm font-semibold mb-1">Năm tốt nghiệp (THCS hoặc THPT) <span
+                                class="text-red-500">*</span></label><input id="fNamTN" type="number" class="form-input"
+                            value="2024"></div>
+                    <div><label class="block text-sm font-semibold mb-1">Trường THCS/THPT (nơi tốt
+                            nghiệp)</label><select id="fTruongPT" class="form-input form-select"
+                            onchange="onTruongPTChange()"></select></div>
+                    <div><label class="block text-sm font-semibold mb-1">Khu vực</label><input id="fKhuVuc"
+                            class="form-input bg-gray-100" readonly value="KV3"></div>
+                    <div class="md:col-span-2"><label class="block text-sm font-semibold mb-1">Ghi chú</label><textarea
+                            id="fGhichu" class="form-input" rows="2"
+                            placeholder="Ghi chú thêm (nếu có) hoặc không tìm thấy Tên trường thì ghi Tên trường vào đây"></textarea>
+                    </div>
+                </div>
+            </div>
+            <!-- Hồ sơ nộp -->
+            <div class="glass-card p-6 md:p-8 mb-6 fade-in">
+                <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-4 flex items-center gap-2"><i
+                        class="fas fa-folder-open text-blue-500"></i> Hồ sơ nộp</h3>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <fieldset class="border-2 border-gray-200 dark:border-gray-600 rounded-xl p-4">
+                        <legend class="px-3 text-sm font-semibold text-blue-600">Hồ sơ chung</legend>
+                        <div class="space-y-3" id="hosoChungList"></div>
+                    </fieldset>
+                    <fieldset class="border-2 border-gray-200 dark:border-gray-600 rounded-xl p-4">
+                        <legend class="px-3 text-sm font-semibold text-blue-600">Hồ sơ theo trình độ</legend>
+                        <div class="space-y-3" id="hosoTrinhDoList"></div>
+                    </fieldset>
+                </div>
+            </div>
+            <div class="flex justify-between mt-6">
+                <button class="btn-secondary" onclick="goToStep(1)"><i class="fas fa-arrow-left mr-2"></i> Quay
+                    lại</button>
+                <button id="btnNext2" class="btn-primary" onclick="goToStep(3)">Tiếp theo <i
+                        class="fas fa-arrow-right ml-2"></i></button>
+            </div>
+        </div>
+
+        <!-- STEP 3 -->
+        <div id="step3" class="hidden">
+            <div class="glass-card p-6 md:p-8 mb-6 fade-in">
+                <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-4 flex items-center gap-2"><i
+                        class="fas fa-clipboard-check text-green-500"></i> Phần 3 — Xác nhận thông tin</h3>
+                <p class="text-sm text-gray-500 mb-4">Vui lòng kiểm tra lại thông tin trước khi gửi.</p>
+                <div id="reviewContent"></div>
+                <div
+                    class="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-xl border border-amber-200 dark:border-amber-800 mt-6 text-sm">
+                    <p><i class="fas fa-info-circle text-amber-500 mr-1"></i> Khi nhấp <strong>"Gửi đăng ký"</strong>,
+                        hệ thống
+                        sẽ gửi thông báo đến Email <strong id="reviewEmail"></strong>: phiếu nhận hồ sơ và hướng dẫn
+                        đóng lệ phí xét tuyển.</p>
+                </div>
+            </div>
+            <div class="flex justify-between">
+                <button class="btn-secondary" onclick="goToStep(2)"><i class="fas fa-edit mr-2"></i> Chỉnh sửa</button>
+                <button id="btnSubmit" class="btn-success" onclick="submitForm()"><i
+                        class="fas fa-paper-plane mr-2"></i> Gửi đăng ký</button>
+            </div>
+        </div>
+
+        <!-- Success -->
+        <div id="successSection" class="hidden">
+            <div class="glass-card p-8 text-center fade-in">
+                <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6"><i
+                        class="fas fa-check-circle text-green-500 text-4xl"></i></div>
+                <h2 class="text-2xl font-bold text-green-700 mb-2">Đăng ký thành công!</h2>
+                <p class="text-gray-600 mb-2">Mã thí sinh: <strong id="successMaso"
+                        class="text-blue-600 text-xl"></strong></p>
+                <p class="text-gray-500 text-sm mb-6">Phiếu nhận hồ sơ đã được gửi qua Email <strong
+                        id="reviewEmail"></strong>. Vui lòng kiểm tra hộp thư.
+                </p>
+                <!--
+                <button onclick="location.reload()" class="btn-primary"><i class="fas fa-redo mr-2"></i> Đăng ký
+                    thêm</button>
+                -->
+            </div>
+        </div>
+
+        <!-- Contact -->
+        <div
+            class="bg-blue-50 dark:bg-blue-900/10 p-4 rounded-xl border border-blue-100 dark:border-blue-900/30 text-center mt-8">
+            <h2 class="text-lg font-bold text-blue-800 dark:text-blue-300 mb-2">Hỗ trợ tuyển sinh</h2>
+            <p class="text-gray-600 dark:text-gray-400"><i class="fas fa-phone-alt text-blue-600 mr-2"></i>Hotline:
+                <strong class="text-blue-700">02903.592.101 - 02903.592.102</strong>
+            </p>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 py-8 mt-auto">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-sm text-gray-600 dark:text-gray-400">
+                <div class="text-center md:text-left">
+                    <h4 class="font-bold text-gray-900 dark:text-white mb-2 uppercase">Trường CĐN Việt Nam - Hàn Quốc Cà
+                        Mau</h4>
+                    <p>Camau Vietnam - Korea Vocational College</p>
+                </div>
+                <div class="text-center md:text-left">
+                    <h4 class="font-bold text-gray-900 dark:text-white mb-2 uppercase">Liên hệ</h4>
+                    <p class="mb-1"><i class="fas fa-map-marker-alt w-5 text-center text-rose-500"></i> Số 08, Mậu Thân,
+                        Phường An Xuyên, tỉnh Cà Mau</p>
+                    <p><i class="fas fa-phone w-5 text-center text-green-500"></i> 02903.832.835 (HC) - 592.101 (ĐT) -
+                        592.102 (SV)</p>
+                </div>
+                <div class="text-center md:text-right">
+                    <p>&copy; 2026 H.M.Hiếu - 0908.48.41.41</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Overlay loading -->
+    <div id="submitOverlay" class="overlay hidden">
+        <div class="text-center text-white">
+            <div class="spinner mx-auto mb-4" style="border-top-color:white;border-color:rgba(255,255,255,0.3)"></div>
+            <p class="text-lg font-semibold" id="overlayText">Đang xử lý đăng ký...</p>
+        </div>
+    </div>
+
+    <script src="fonts/TimesNewRoman-Normal.js"></script>
+    <script src="fonts/TimesNewRoman-Bold.js"></script>
+    <script src="fonts/TimesNewRoman-Italic.js"></script>
+    <script src="dangkyxettuyen.js"></script>
+</body>
+
+</html>
